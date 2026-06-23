@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../app/x_aesthetic_controller.dart';
 import '../../domain/entities/captured_photo.dart';
 import '../../domain/entities/photo_context.dart';
-import '../../services/analysis/rule_based_photo_evaluator.dart';
+import '../../services/analysis/gemini_photo_evaluator.dart';
 import '../shared/x_theme.dart';
 import '../shared/x_widgets.dart';
 
@@ -28,7 +28,7 @@ class PhotoReviewScreen extends StatefulWidget {
 }
 
 class _PhotoReviewScreenState extends State<PhotoReviewScreen> {
-  final RuleBasedPhotoEvaluator _evaluator = const RuleBasedPhotoEvaluator();
+  final GeminiPhotoEvaluator _evaluator = const GeminiPhotoEvaluator();
   bool _showAnalysis = false;
   bool _saved = false;
   bool _saving = false;

@@ -66,20 +66,17 @@ Analyzing merged...
    info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:317:5 • avoid_print
    info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:320:7 • avoid_print
    info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:330:5 • avoid_print
-   info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:338:5 • avoid_print
-   info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:341:7 • avoid_print
-   info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:344:7 • avoid_print
-   info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:346:7 • avoid_print
-   info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:350:5 • avoid_print
-   info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:356:9 • avoid_print
-   info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:358:9 • avoid_print
-   info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:366:9 • avoid_print
-   info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:378:9 • avoid_print
-   info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:416:7 • avoid_print
-   info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:419:7 • avoid_print
+   info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:343:9 • avoid_print
+   info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:356:11 • avoid_print
+   info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:359:11 • avoid_print
+   info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:372:9 • avoid_print
+   info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:379:11 • avoid_print
+   info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:383:11 • avoid_print
+   info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:420:7 • avoid_print
    info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:422:7 • avoid_print
-   info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:423:7 • avoid_print
-   info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/analysis/rule_based_photo_evaluator.dart:53:9 • avoid_print
+   info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:424:7 • avoid_print
+   info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/ai/local_ai_engine.dart:425:7 • avoid_print
+   info • Don't invoke 'print' in production code. Try using a logging framework • lib/services/analysis/rule_based_photo_evaluator.dart:52:11 • avoid_print
    info • Don't invoke 'print' in production code. Try using a logging framework • test/local_ai_engine_test.dart:10:5 • avoid_print
    info • Don't invoke 'print' in production code. Try using a logging framework • test/local_ai_engine_test.dart:13:5 • avoid_print
    info • Don't invoke 'print' in production code. Try using a logging framework • test/local_ai_engine_test.dart:15:5 • avoid_print
@@ -96,4 +93,4 @@ Analyzing merged...
    info • Don't invoke 'print' in production code. Try using a logging framework • test/onnx_test.dart:19:7 • avoid_print
    info • Don't invoke 'print' in production code. Try using a logging framework • test/onnx_test.dart:22:7 • avoid_print
 
-95 issues found. (ran in 2.0s)
+92 issues found. (ran in 1.7s)

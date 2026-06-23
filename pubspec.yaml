@@ -17,6 +17,7 @@ dependencies:
   llama_cpp_dart:
     path: build_llama
   onnxruntime_v2: ^1.23.2+2
+  http: ^1.2.2
 
 dev_dependencies:
   flutter_test:

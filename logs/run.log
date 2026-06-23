@@ -8,16 +8,18 @@ If no such version exists, report the issue to the plugin. If necessary, here is
 an issue against a plugin: https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-app-developers#report-incompatible-kotlin-gradle-plugin-usage-to-plugin-authors
 
 If you are a plugin author, please migrate your plugin to Built-in Kotlin using this guide: https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-plugin-authors
-Running Gradle task 'assembleDebug'...                             53.3s
+Running Gradle task 'assembleDebug'...                             56.3s
 ✓ Built build/app/outputs/flutter-apk/app-debug.apk
-Installing build/app/outputs/flutter-apk/app-debug.apk...          79.2s
-I/FlutterActivityAndFragmentDelegate(17624): If you are attempting to set --enable-dart-profiling via Intent extras to launch a Flutter component outside of using the Flutter CLI, note that support for setting engine flags on Android via Intent will soon be dropped; see https://github.com/flutter/flutter/issues/180686 for more information on this breaking change. To migrate, set --enable-dart-profiling or any other flags specified via Intent extras on the command line instead or see https://github.com/flutter/flutter/blob/main/docs/engine/Flutter-Android-Engine-Flags.md for alternative methods.
-D/FlutterJNI(17624): Beginning load of flutter...
-D/FlutterJNI(17624): flutter (null) was loaded normally!
-I/flutter (17624): [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(62)] Using the Impeller rendering backend (Vulkan).
-Error connecting to the service protocol: failed to connect to http://127.0.0.1:35341/hWf2UTJwf_c=/ HttpException: Connection closed before full header was received, uri = http://127.0.0.1:35341/hWf2UTJwf_c=/ws
-D/FlutterRenderer(17624): Width is zero. 0,0
-I/flutter (17624): AI Coach Viewport: Rendering layout. aiAdvice = 'null', showSuggestionFrame = false
-I/flutter (17624): AI Coach Viewport: Rendering layout. aiAdvice = 'null', showSuggestionFrame = false
-D/FlutterRenderer(17624): Width is zero. 0,0
-D/FlutterRenderer(17624): Width is zero. 0,0
+Installing build/app/outputs/flutter-apk/app-debug.apk...          77.7s
+I/FlutterActivityAndFragmentDelegate(20882): If you are attempting to set --enable-dart-profiling via Intent extras to launch a Flutter component outside of using the Flutter CLI, note that support for setting engine flags on Android via Intent will soon be dropped; see https://github.com/flutter/flutter/issues/180686 for more information on this breaking change. To migrate, set --enable-dart-profiling or any other flags specified via Intent extras on the command line instead or see https://github.com/flutter/flutter/blob/main/docs/engine/Flutter-Android-Engine-Flags.md for alternative methods.
+D/FlutterJNI(20882): Beginning load of flutter...
+D/FlutterJNI(20882): flutter (null) was loaded normally!
+I/flutter (20882): [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(62)] Using the Impeller rendering backend (Vulkan).
+Error connecting to the service protocol: failed to connect to http://127.0.0.1:46369/VJZ-V8UNAXs=/ HttpException: Connection closed before full header was received, uri = http://127.0.0.1:46369/VJZ-V8UNAXs=/ws
+D/FlutterRenderer(20882): Width is zero. 0,0
+I/flutter (20882): AI Coach Viewport: Rendering layout. aiAdvice = 'null', showSuggestionFrame = false
+I/flutter (20882): AI Coach Viewport: Rendering layout. aiAdvice = 'null', showSuggestionFrame = false
+D/FlutterRenderer(20882): Width is zero. 0,0
+D/FlutterJNI(20882): Sending viewport metrics to the engine.
+I/flutter (20882): AI Coach Viewport: Rendering layout. aiAdvice = 'null', showSuggestionFrame = false
+D/FlutterJNI(20882): Sending viewport metrics to the engine.

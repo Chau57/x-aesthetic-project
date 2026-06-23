@@ -21,17 +21,13 @@ class DashboardScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const _SimpleHeader(title: 'Tiến độ'),
+                  _DashboardHeader(),
                   const SizedBox(height: 4),
                   _WeeklyScoreCard(stats: stats),
                   const SizedBox(height: 18),
                   const _SectionTitle(title: 'Cải thiện theo yếu tố'),
                   const SizedBox(height: 10),
                   _FactorGrid(stats: stats),
-                  const SizedBox(height: 18),
-                  const _SectionTitle(title: 'Bối cảnh đã luyện'),
-                  const SizedBox(height: 10),
-                  _ContextDistributionCard(stats: stats),
                   const SizedBox(height: 18),
                   const _SectionTitle(title: 'Cần luyện thêm'),
                   const SizedBox(height: 10),
@@ -81,6 +77,7 @@ class _ProgressStats {
   final double previousWeekAverage;
   final double delta;
   final Map<String, double> metricAverages;
+  final Map<String, double> metricDeltas;
   final Map<PhotoContext, int> contextCounts;
   final List<double> chartValues;
   final String needPracticeMetric;
@@ -94,6 +91,7 @@ class _ProgressStats {
     required this.previousWeekAverage,
     required this.delta,
     required this.metricAverages,
+    required this.metricDeltas,
     required this.contextCounts,
     required this.chartValues,
     required this.needPracticeMetric,
@@ -117,14 +115,21 @@ class _ProgressStats {
 
     final weekAverage = _average(week.map((photo) => photo.score));
     final previousAverage = _average(previousWeek.map((photo) => photo.score));
-    final metricKeys = <String>{};
-    for (final photo in photos.where((photo) => photo.hasEvaluation)) {
-      metricKeys.addAll(photo.metrics.keys);
-    }
+
+    final coreMetrics = ['Ánh sáng', 'Bố cục', 'Chủ thể', 'Hậu cảnh'];
     final metricAverages = <String, double>{};
-    for (final key in metricKeys) {
-      metricAverages[key] = _average(
-          photos.map((photo) => photo.metrics[key]).whereType<double>());
+    final metricDeltas = <String, double>{};
+
+    for (final key in coreMetrics) {
+      final thisWeekVals = week.map((photo) => photo.metrics[key]).whereType<double>().toList();
+      final prevWeekVals = previousWeek.map((photo) => photo.metrics[key]).whereType<double>().toList();
+
+      final thisWeekAvg = thisWeekVals.isEmpty ? 0.0 : thisWeekVals.reduce((a, b) => a + b) / thisWeekVals.length;
+      final prevWeekAvg = prevWeekVals.isEmpty ? 0.0 : prevWeekVals.reduce((a, b) => a + b) / prevWeekVals.length;
+
+      final allVals = photos.map((photo) => photo.metrics[key]).whereType<double>().toList();
+      metricAverages[key] = allVals.isEmpty ? 0.0 : allVals.reduce((a, b) => a + b) / allVals.length;
+      metricDeltas[key] = prevWeekAvg == 0 ? 0.0 : thisWeekAvg - prevWeekAvg;
     }
 
     final contextCounts = <PhotoContext, int>{};
@@ -133,12 +138,13 @@ class _ProgressStats {
       contextCounts[context] = (contextCounts[context] ?? 0) + 1;
     }
 
-    var needKey = 'Ánh sáng';
-    var needValue = metricAverages[needKey] ?? 0;
-    for (final entry in metricAverages.entries) {
-      if (needValue == 0 || entry.value < needValue) {
-        needKey = entry.key;
-        needValue = entry.value;
+    var needKey = 'Hậu cảnh';
+    var needValue = metricAverages[needKey] ?? 0.0;
+    for (final key in coreMetrics) {
+      final val = metricAverages[key] ?? 0.0;
+      if (val > 0.0 && (needValue == 0.0 || val < needValue)) {
+        needKey = key;
+        needValue = val;
       }
     }
 
@@ -161,6 +167,7 @@ class _ProgressStats {
       previousWeekAverage: previousAverage,
       delta: previousAverage == 0 ? 0 : weekAverage - previousAverage,
       metricAverages: metricAverages,
+      metricDeltas: metricDeltas,
       contextCounts: contextCounts,
       chartValues: chart.every((value) => value == 0)
           ? const [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
@@ -179,20 +186,33 @@ class _ProgressStats {
   }
 }
 
-class _SimpleHeader extends StatelessWidget {
-  final String title;
-
-  const _SimpleHeader({required this.title});
-
+class _DashboardHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.x;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 8, 0, 12),
-      child: Center(
-        child: Text(title,
+      padding: const EdgeInsets.fromLTRB(0, 10, 0, 14),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          const SizedBox(width: 40), // spacer to center title
+          Text(
+            'Tiến bộ',
             style: TextStyle(
-                color: tokens.text, fontSize: 22, fontWeight: FontWeight.w900)),
+                color: tokens.text, fontSize: 21, fontWeight: FontWeight.w900),
+          ),
+          IconButton(
+            onPressed: () => AppSnack.show(context, 'Không có thông báo mới.'),
+            icon: Icon(Icons.notifications_none_rounded, color: tokens.text),
+            style: IconButton.styleFrom(
+              backgroundColor: tokens.isDark
+                  ? Colors.white.withValues(alpha: 0.03)
+                  : Colors.white.withValues(alpha: 0.55),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -211,94 +231,61 @@ class _WeeklyScoreCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final compact = constraints.maxWidth < 340;
-              final scoreInfo = Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Điểm trung bình tuần này',
-                      style: TextStyle(
-                          color: tokens.text, fontWeight: FontWeight.w900)),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            hasData
-                                ? stats.weekAverage.toStringAsFixed(1)
-                                : '--',
-                            style: TextStyle(
-                                color: tokens.primary,
-                                fontSize: 42,
-                                fontWeight: FontWeight.w900,
-                                height: 1),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Flexible(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 9, vertical: 6),
-                          decoration: BoxDecoration(
-                              color: tokens.primarySoft,
-                              borderRadius: BorderRadius.circular(999)),
-                          child: Text(
-                            hasData
-                                ? '${stats.delta >= 0 ? '↑' : '↓'} ${stats.delta.abs().toStringAsFixed(1)} so với tuần trước'
-                                : '${stats.totalPhotos} ảnh đã lưu',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                color: tokens.primary,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 11.5),
-                          ),
-                        ),
-                      ),
-                    ],
+          Text('Điểm trung bình tuần này',
+              style: TextStyle(
+                  color: tokens.text, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    hasData
+                        ? stats.weekAverage.toStringAsFixed(1)
+                        : '--',
+                    style: TextStyle(
+                        color: tokens.primary,
+                        fontSize: 42,
+                        fontWeight: FontWeight.w900,
+                        height: 1),
                   ),
-                  const SizedBox(height: 5),
-                  Text(
-                    '${stats.weekPhotos} ảnh được đánh giá trong 7 ngày qua',
-                    maxLines: 2,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 9, vertical: 6),
+                  decoration: BoxDecoration(
+                      color: tokens.primarySoft,
+                      borderRadius: BorderRadius.circular(999)),
+                  child: Text(
+                    hasData
+                        ? '${stats.delta >= 0 ? '↑' : '↓'} ${stats.delta.abs().toStringAsFixed(1)} so với tuần trước'
+                        : '${stats.totalPhotos} ảnh đã lưu',
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        color: tokens.muted, fontWeight: FontWeight.w700),
+                        color: tokens.primary,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 11.5),
                   ),
-                ],
-              );
-              final mastery = CircularMastery(
-                size: compact ? 92 : 104,
-                value: (stats.weekAverage / 10).clamp(0.0, 1.0).toDouble(),
-                label: 'Mức ổn định\nkỹ thuật',
-              );
-              if (compact) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    scoreInfo,
-                    const SizedBox(height: 12),
-                    Align(alignment: Alignment.centerRight, child: mastery),
-                  ],
-                );
-              }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: scoreInfo),
-                  const SizedBox(width: 10),
-                  mastery,
-                ],
-              );
-            },
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 5),
+          Text(
+            '${stats.weekPhotos} ảnh được đánh giá trong 7 ngày qua',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+                color: tokens.muted, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 18),
           XLineChart(values: stats.chartValues),
           const SizedBox(height: 6),
           Row(
@@ -324,142 +311,76 @@ class _FactorGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final entries = stats.metricAverages.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    final topMetrics = entries.take(4).toList();
-    final children = topMetrics.isEmpty
-        ? const [
-            MetricTile(
-                icon: Icons.wb_sunny_outlined,
-                title: 'Ánh sáng',
-                value: '--',
-                subtitle: 'trung bình'),
-            MetricTile(
-                icon: Icons.grid_on_rounded,
-                title: 'Bố cục',
-                value: '--',
-                subtitle: 'trung bình'),
-            MetricTile(
-                icon: Icons.palette_outlined,
-                title: 'Màu sắc',
-                value: '--',
-                subtitle: 'trung bình'),
-            MetricTile(
-                icon: Icons.straighten_rounded,
-                title: 'Cân bằng',
-                value: '--',
-                subtitle: 'trung bình'),
-          ]
-        : topMetrics
-            .map(
-              (entry) => MetricTile(
-                icon: _iconForMetric(entry.key),
-                title: entry.key,
-                value: entry.value.toStringAsFixed(1),
-                subtitle: 'trung bình',
-              ),
-            )
-            .toList();
-
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisSpacing: 10,
-      mainAxisSpacing: 10,
-      childAspectRatio: 1.22,
-      children: children,
-    );
-  }
-}
-
-class _ContextDistributionCard extends StatelessWidget {
-  final _ProgressStats stats;
-
-  const _ContextDistributionCard({required this.stats});
-
-  @override
-  Widget build(BuildContext context) {
     final tokens = context.x;
-    final entries = stats.contextCounts.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    if (entries.isEmpty) {
-      return XCard(
-        child: Text(
-          'Chưa có bối cảnh nào được ghi nhận. Hãy chụp và đánh giá ảnh theo ngữ cảnh để dashboard cập nhật.',
-          style: TextStyle(
-              color: tokens.muted, fontWeight: FontWeight.w700, height: 1.35),
-        ),
-      );
+    
+    // Sort by metric deltas, fallback to sorting by averages
+    final entries = stats.metricDeltas.entries.toList()
+      ..sort((a, b) {
+        final cmp = b.value.compareTo(a.value);
+        if (cmp != 0) return cmp;
+        return (stats.metricAverages[b.key] ?? 0.0)
+            .compareTo(stats.metricAverages[a.key] ?? 0.0);
+      });
+      
+    final displayMetrics = entries.take(3).toList();
+    if (displayMetrics.isEmpty) {
+      displayMetrics.addAll([
+        const MapEntry('Ánh sáng', 0.0),
+        const MapEntry('Chủ thể', 0.0),
+        const MapEntry('Bố cục', 0.0),
+      ]);
     }
-    final total = entries.fold<int>(0, (sum, entry) => sum + entry.value);
-    return XCard(
-      child: Column(
-        children: entries.take(5).map((entry) {
-          final ratio = total == 0 ? 0.0 : entry.value / total;
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 7),
-            child: Row(
-              children: [
-                Icon(_iconForContext(entry.key),
-                    color: tokens.primary, size: 22),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(entry.key.label,
-                          style: TextStyle(
-                              color: tokens.text, fontWeight: FontWeight.w900)),
-                      const SizedBox(height: 5),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: LinearProgressIndicator(
-                          value: ratio,
-                          minHeight: 6,
-                          color: tokens.primary,
-                          backgroundColor: tokens.primarySoft,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Text('${entry.value}',
-                    style: TextStyle(
-                        color: tokens.muted, fontWeight: FontWeight.w900)),
-              ],
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-}
 
-IconData _iconForContext(PhotoContext context) {
-  switch (context) {
-    case PhotoContext.portrait:
-      return Icons.person_outline_rounded;
-    case PhotoContext.landscape:
-      return Icons.landscape_outlined;
-    case PhotoContext.street:
-      return Icons.directions_walk_rounded;
-    case PhotoContext.architecture:
-      return Icons.apartment_rounded;
-    case PhotoContext.food:
-      return Icons.restaurant_rounded;
-    case PhotoContext.product:
-      return Icons.inventory_2_outlined;
-    case PhotoContext.macro:
-      return Icons.center_focus_strong_rounded;
-    case PhotoContext.animal:
-      return Icons.pets_rounded;
-    case PhotoContext.night:
-      return Icons.nightlight_round;
-    case PhotoContext.auto:
-    case PhotoContext.general:
-      return Icons.auto_awesome_mosaic_rounded;
+    return Row(
+      children: displayMetrics.map((entry) {
+        final metric = entry.key;
+        final delta = stats.metricDeltas[metric] ?? 0.0;
+        
+        return Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: XCard(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+              radius: 18,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(_iconForMetric(metric), color: tokens.primary, size: 20),
+                  const SizedBox(height: 6),
+                  Text(
+                    metric,
+                    style: TextStyle(
+                        color: tokens.text,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 12),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    delta >= 0 ? '+${delta.toStringAsFixed(1)}' : delta.toStringAsFixed(1),
+                    style: TextStyle(
+                        color: delta >= 0 ? tokens.positive : XColors.orange,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 18),
+                  ),
+                  Text(
+                    'so với tuần trước',
+                    style: TextStyle(
+                        color: tokens.muted,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
   }
 }
 
@@ -512,48 +433,52 @@ class _NeedPracticeCard extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 54,
-            height: 54,
+            width: 50,
+            height: 50,
             decoration: BoxDecoration(
                 color: XColors.orange.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(18)),
-            child: Icon(_metricIcon(stats.needPracticeMetric),
-                color: XColors.orange, size: 30),
+                borderRadius: BorderRadius.circular(16)),
+            child: Icon(_iconForMetric(stats.needPracticeMetric),
+                color: XColors.orange, size: 24),
           ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(hasData ? stats.needPracticeMetric : 'Chưa đủ dữ liệu',
                     style: TextStyle(
                         color: tokens.text,
                         fontWeight: FontWeight.w900,
-                        fontSize: 16)),
+                        fontSize: 15.5)),
                 const SizedBox(height: 3),
                 Text(
-                    hasData ? stats.needPracticeScore.toStringAsFixed(1) : '--',
-                    style: const TextStyle(
-                        color: XColors.orange,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 28,
-                        height: 1)),
-                Text(
                     hasData
-                        ? 'Điểm thấp nhất hiện tại'
+                        ? 'Điểm trung bình'
                         : 'Hãy đánh giá thêm ảnh để tạo lộ trình.',
                     style: TextStyle(
-                        color: tokens.muted, fontWeight: FontWeight.w700)),
+                        color: tokens.muted,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12.5)),
               ],
             ),
           ),
+          if (hasData) ...[
+            Text(
+              stats.needPracticeScore.toStringAsFixed(1),
+              style: const TextStyle(
+                  color: XColors.orange,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 26),
+            ),
+            const SizedBox(width: 12),
+          ],
           Icon(Icons.chevron_right_rounded, color: tokens.muted),
         ],
       ),
     );
   }
-
-  IconData _metricIcon(String metric) => _iconForMetric(metric);
 }
 
 class _SectionTitle extends StatelessWidget {

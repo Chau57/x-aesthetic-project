@@ -297,6 +297,7 @@ class MetricTile extends StatelessWidget {
   final String value;
   final String subtitle;
   final Color? color;
+  final double height;
 
   const MetricTile({
     required this.icon,
@@ -304,6 +305,7 @@ class MetricTile extends StatelessWidget {
     required this.value,
     required this.subtitle,
     this.color,
+    this.height = 112,
     super.key,
   });
 
@@ -311,50 +313,53 @@ class MetricTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.x;
     final accent = color ?? tokens.primary;
-    return XCard(
-      padding: const EdgeInsets.all(12),
-      radius: 18,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final compact = constraints.maxHeight < 112;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: accent, size: compact ? 21 : 24),
-              SizedBox(height: compact ? 6 : 9),
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    color: tokens.text,
-                    fontWeight: FontWeight.w800,
-                    fontSize: compact ? 11.5 : 12.5),
-              ),
-              SizedBox(height: compact ? 2 : 4),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(value,
-                    style: TextStyle(
-                        color: accent,
-                        fontWeight: FontWeight.w900,
-                        fontSize: compact ? 18 : 21)),
-              ),
-              const Spacer(),
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    color: accent,
-                    fontWeight: FontWeight.w800,
-                    fontSize: compact ? 10 : 11),
-              ),
-            ],
-          );
-        },
+    return SizedBox(
+      height: height,
+      child: XCard(
+        padding: const EdgeInsets.all(12),
+        radius: 18,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxHeight < 112;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: accent, size: compact ? 21 : 24),
+                SizedBox(height: compact ? 6 : 9),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      color: tokens.text,
+                      fontWeight: FontWeight.w800,
+                      fontSize: compact ? 11.5 : 12.5),
+                ),
+                SizedBox(height: compact ? 2 : 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(value,
+                      style: TextStyle(
+                          color: accent,
+                          fontWeight: FontWeight.w900,
+                          fontSize: compact ? 18 : 21)),
+                ),
+                const Spacer(),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      color: accent,
+                      fontWeight: FontWeight.w800,
+                      fontSize: compact ? 10 : 11),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

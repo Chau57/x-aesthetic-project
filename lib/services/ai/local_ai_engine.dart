@@ -177,7 +177,7 @@ class LocalAiEngine implements AiEngine {
         modelParams.mainGpu = -1; // CPU only execution
 
         final contextParams = ContextParams();
-        contextParams.nCtx = 2048;
+        contextParams.nCtx = 512;
         contextParams.autoTrimContext = true;
         contextParams.nThreads = 4;
         contextParams.nThreadsBatch = 4;
@@ -332,103 +332,99 @@ class LocalAiEngine implements AiEngine {
     _isGenerating = true;
     final completer = Completer<String>();
     final sb = StringBuffer();
-    int tokenCount = 0;
 
-    // 1. Listen to tokens generated
-    print("AI Coach Generator: Subscribing to LlamaParent stream...");
-    final tokenSub = _llamaParent!.stream.listen((token) {
-      tokenCount++;
-      print("AI Coach Generator: Received token #$tokenCount: '$token'");
-      sb.write(token);
-    }, onError: (e) {
-      print("AI Coach Generator: Error in LlamaParent token stream: $e");
-    }, onDone: () {
-      print("AI Coach Generator: LlamaParent token stream done.");
-    });
-
-    // 2. Listen to completions stream to know when it finishes
-    print(
-        "AI Coach Generator: Subscribing to LlamaParent completions stream...");
+    LlamaScope? scope;
+    StreamSubscription<String>? tokenSub;
     StreamSubscription<CompletionEvent>? completionSub;
-    completionSub = _llamaParent!.completions.listen(
-      (event) {
-        final text = _cleanResponse(sb.toString());
-        print(
-            "AI Coach Generator: Completed successfully. Prompt ID: ${event.promptId}, Success: ${event.success}, ErrorDetails: ${event.errorDetails}");
-        print(
-            "AI Coach Generator: Raw response: '${sb.toString()}', Cleaned advice: '$text'");
-        if (!completer.isCompleted) completer.complete(text);
-        tokenSub.cancel();
-        completionSub?.cancel();
-        _isGenerating = false;
-      },
-      onError: (e) {
-        print("AI Coach Generator: Error in completions stream: $e");
-        if (!completer.isCompleted) completer.completeError(e);
-        tokenSub.cancel();
-        completionSub?.cancel();
-        _isGenerating = false;
-      },
-      cancelOnError: true,
-    );
 
-    // 3. Set a timeout timer to prevent lockups
-    final timeoutTimer = Timer(const Duration(seconds: 15), () {
+    // Set a timeout timer to prevent lockups (10 seconds is plenty for optimized inference)
+    final timeoutTimer = Timer(const Duration(seconds: 10), () {
       if (!completer.isCompleted) {
-        print("AI Coach Generator: Generation timed out after 15 seconds. Forcing completion.");
+        print("AI Coach Generator: Generation timed out. Forcing completion.");
         final partialText = sb.toString().trim();
-        final text = partialText.isNotEmpty 
-            ? _cleanResponse(partialText) 
-            : "";
+        final text = partialText.isNotEmpty ? _cleanResponse(partialText) : "";
         completer.complete(text);
-        tokenSub.cancel();
-        completionSub?.cancel();
-        _isGenerating = false;
       }
     });
 
-    final cleanCategory = category.replaceAll('_', ' ').replaceAll('/', ' ');
-    final vietnameseCategory = _translateCategoryToVietnamese(cleanCategory);
-
-    // Interpret brightness
-    String exposureDesc;
-    if (brightness < 0.235) {
-      exposureDesc = "tối";
-    } else if (brightness > 0.745) {
-      exposureDesc = "cháy sáng";
-    } else {
-      exposureDesc = "bình thường";
-    }
-
-    final levelError = horizonLevelErrorDegrees(finalTilt);
-    final tiltDesc = levelError.abs() < 1.5 ? "thẳng" : "nghiêng ${levelError.toStringAsFixed(1)}°";
+    completer.future.whenComplete(() async {
+      timeoutTimer.cancel();
+      await tokenSub?.cancel();
+      await completionSub?.cancel();
+      if (scope != null) {
+        try {
+          print("AI Coach Generator: Disposing scope...");
+          await scope.dispose();
+        } catch (e) {
+          print("AI Coach Generator: Error disposing scope: $e");
+        }
+      }
+      _isGenerating = false;
+    });
 
     try {
+      scope = _llamaParent!.getScope() as LlamaScope;
+
+      // 1. Listen to tokens generated within this specific scope
+      tokenSub = scope.stream.listen((token) {
+        sb.write(token);
+      }, onError: (e) {
+        print("AI Coach Generator: Error in LlamaScope stream: $e");
+      });
+
+      // 2. Listen to completions stream within this specific scope
+      completionSub = scope.completions.listen(
+        (event) {
+          final text = _cleanResponse(sb.toString());
+          print("AI Coach Generator: Completed successfully. Cleaned advice: '$text'");
+          if (!completer.isCompleted) completer.complete(text);
+        },
+        onError: (e) {
+          print("AI Coach Generator: Error in completions stream: $e");
+          if (!completer.isCompleted) completer.completeError(e);
+        },
+        cancelOnError: true,
+      );
+
+      final cleanCategory = category.replaceAll('_', ' ').replaceAll('/', ' ');
+      final vietnameseCategory = _translateCategoryToVietnamese(cleanCategory);
+
+      // Interpret brightness
+      String exposureDesc;
+      if (brightness < 0.235) {
+        exposureDesc = "tối";
+      } else if (brightness > 0.745) {
+        exposureDesc = "cháy sáng";
+      } else {
+        exposureDesc = "bình thường";
+      }
+
+      final levelError = horizonLevelErrorDegrees(finalTilt);
+      final tiltDesc = levelError.abs() < 1.5 ? "thẳng" : "nghiêng ${levelError.toStringAsFixed(1)}°";
+
+      // Highly-optimized instruction and few-shot format for Gemma-3 1B to generate natural commands
       final prompt = "<bos><start_of_turn>user\n"
-          "Bạn là trợ lý chụp ảnh. Dựa vào thông số camera dưới đây, hãy viết đúng 1 câu chỉ dẫn hành động ngắn gọn bằng tiếng Việt (dưới 10 từ) để người dùng sửa góc máy, bố cục hoặc ánh sáng. Không khuyên chung chung, không sáo rỗng.\n\n"
-          "Thông số:\n"
-          "- Bối cảnh: $vietnameseCategory\n"
+          "Đóng vai nhiếp ảnh gia, đưa ra đúng 1-2 câu chỉ dẫn hành động ngắn gọn bằng tiếng Việt (dưới 36 từ) dựa vào thông số sau. Không chào hỏi, không lặp lại thông số, vai trò. Chỉ đưa ra hướng dẫn để chụp đẹp hơn.\n\n"
+          // "Ví dụ:\n"
+          // "- Bố cục: nghiêng -> Căn thẳng máy ảnh lại.\n"
+          // "- Ánh sáng: tối -> Tìm góc sáng hơn hoặc tăng bù sáng.\n"
+          // "- Tiêu cự: mờ -> Giữ chắc tay để lấy nét lại.\n"
+          // "- Ánh sáng: cân bằng, Bố cục: thẳng, Tiêu cự: rõ -> Góc chụp rất đẹp, bấm máy ngay.\n\n"
+          "Thông số hiện tại:\n"
+          "- Cảnh: $vietnameseCategory\n"
           "- Ánh sáng: $exposureDesc\n"
-          "- Bố cục: chủ thể ở $finalSubjectPos, chân trời $tiltDesc\n"
+          "- Bố cục: chủ thể $finalSubjectPos, chân trời $tiltDesc\n"
           "- Tiêu cự: ${blurVariance < 15.0 ? 'mờ' : 'rõ'}<end_of_turn>\n"
           "<start_of_turn>model\n";
 
-      print(
-          "AI Coach Generator: Sending prompt to LlamaParent. Prompt size: ${prompt.length} chars.");
-      final promptId = await _llamaParent!.sendPrompt(prompt);
-      print(
-          "AI Coach Generator: Prompt sent successfully. Assigned Prompt ID: $promptId");
+      print("AI Coach Generator: Sending prompt to LlamaScope. Prompt size: ${prompt.length} chars.");
+      final promptId = await scope.sendPrompt(prompt);
+      print("AI Coach Generator: Prompt sent successfully. Assigned Prompt ID: $promptId");
     } catch (e, stackTrace) {
-      print("AI Coach Generator: Error sending prompt: $e");
+      print("AI Coach Generator: Error: $e");
       print("AI Coach Generator: Stack trace:\n$stackTrace");
       if (!completer.isCompleted) completer.completeError(e);
-      tokenSub.cancel();
-      completionSub.cancel();
-      _isGenerating = false;
     }
-
-    // Cancel the timeout timer if the completer finishes normally
-    completer.future.then((_) => timeoutTimer.cancel()).catchError((_) => timeoutTimer.cancel());
 
     return completer.future;
   }
@@ -449,8 +445,16 @@ class LocalAiEngine implements AiEngine {
       }
     }
     cleaned = cleaned.replaceFirst(RegExp(r'^(\d+\.\s*|-\s*)'), '');
-    cleaned =
-        cleaned.replaceAll('**', '').replaceAll('*', '').replaceAll('"', '');
+    cleaned = cleaned
+        .replaceAll('**', '')
+        .replaceAll('*', '')
+        .replaceAll('"', '')
+        .replaceAll('<end_of_turn>', '')
+        .replaceAll('<start_of_turn>', '')
+        .replaceAll('<bos>', '')
+        .replaceAll('user\n', '')
+        .replaceAll('model\n', '')
+        .trim();
     return cleaned;
   }
 

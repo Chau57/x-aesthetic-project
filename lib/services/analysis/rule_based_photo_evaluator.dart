@@ -36,21 +36,21 @@ class RuleBasedPhotoEvaluator {
       final score = _contextWeightedScore(context.resolvedContext, metrics);
 
       List<String> suggestions = [];
-      try {
-        await LocalAiEngine.instance.init();
-        final category =
-            await LocalAiEngine.instance.classifyImagePath(imagePath);
-        final aiAdvice = await LocalAiEngine.instance.generateAdvice(
-          category,
-          stats.meanLuminance,
-          stats.luminanceStdDev *
-              1000.0, // Scale variance to typical 0-1000 range
-        );
-        if (aiAdvice.isNotEmpty) {
-          suggestions.add(aiAdvice);
+      if (LocalAiEngine.instance.isInitialized) {
+        try {
+          final category =
+              await LocalAiEngine.instance.classifyImagePath(imagePath);
+          final aiAdvice = await LocalAiEngine.instance.generateAdvice(
+            category,
+            stats.meanLuminance,
+            stats.luminanceStdDev * 1000.0, // Scale variance to typical 0-1000 range
+          );
+          if (aiAdvice.isNotEmpty) {
+            suggestions.add(aiAdvice);
+          }
+        } catch (e) {
+          print("Local AI advice failed in evaluator: $e");
         }
-      } catch (e) {
-        print("Local AI advice failed in evaluator: $e");
       }
 
       return PhotoEvaluation(
@@ -151,91 +151,15 @@ class RuleBasedPhotoEvaluator {
         base.hdr * 0.25);
     final composition = _clampScore(
         base.balance * 0.55 + base.contrast * 0.25 + base.light * 0.20);
-    final depth =
-        _clampScore(base.contrast * 0.50 + base.color * 0.25 + base.hdr * 0.25);
-    final straightLines =
-        _clampScore(base.balance * 0.72 + base.contrast * 0.28);
     final cleanBackground = _clampScore(background -
         ((stats?.shadowRatio ?? 0) + (stats?.highlightRatio ?? 0)) * 2.0);
-    final dynamicRange = base.hdr;
 
-    switch (context) {
-      case PhotoContext.portrait:
-        return {
-          'Chủ thể': clarity,
-          'Ánh sáng': base.light,
-          'Hậu cảnh': cleanBackground,
-          'Bố cục': composition,
-        };
-      case PhotoContext.landscape:
-        return {
-          'Đường chân trời': base.balance,
-          'Dải sáng': dynamicRange,
-          'Màu sắc': base.color,
-          'Chiều sâu': depth,
-        };
-      case PhotoContext.street:
-        return {
-          'Khoảnh khắc': clarity,
-          'Đường dẫn': composition,
-          'Tương phản': base.contrast,
-          'Ánh sáng': base.light,
-        };
-      case PhotoContext.architecture:
-        return {
-          'Đối xứng': composition,
-          'Phối cảnh': straightLines,
-          'Đường thẳng': base.balance,
-          'Ánh sáng': base.light,
-        };
-      case PhotoContext.food:
-        return {
-          'Màu sắc': base.color,
-          'Ánh sáng': base.light,
-          'Nền': cleanBackground,
-          'Bố cục': composition,
-        };
-      case PhotoContext.product:
-        return {
-          'Chủ thể': clarity,
-          'Nền': cleanBackground,
-          'Ánh sáng': base.light,
-          'Tương phản': base.contrast,
-        };
-      case PhotoContext.macro:
-        return {
-          'Chủ thể': clarity,
-          'Nền mờ': background,
-          'Ánh sáng': base.light,
-          'Màu sắc': base.color,
-        };
-      case PhotoContext.animal:
-        return {
-          'Chủ thể': clarity,
-          'Cân bằng': base.balance,
-          'Ánh sáng': base.light,
-          'Màu sắc': base.color,
-        };
-      case PhotoContext.night:
-        return {
-          'Vùng sáng':
-              _clampScore(10.0 - (stats?.highlightRatio ?? 0.05) * 22.0),
-          'Chi tiết tối': _clampScore(10.0 -
-              (stats?.shadowRatio ?? 0.12) * 16.0 +
-              (metadata?.hdrMode == 'off' ? 0 : 0.5)),
-          'Tương phản': base.contrast,
-          'Cân bằng': base.balance,
-        };
-      case PhotoContext.auto:
-      case PhotoContext.general:
-        return {
-          'Ánh sáng': base.light,
-          'Tương phản': base.contrast,
-          'Màu sắc': base.color,
-          'Cân bằng': base.balance,
-          'HDR': base.hdr,
-        };
-    }
+    return {
+      'Ánh sáng': base.light,
+      'Bố cục': composition,
+      'Chủ thể': clarity,
+      'Hậu cảnh': cleanBackground,
+    };
   }
 
   double _contextWeightedScore(

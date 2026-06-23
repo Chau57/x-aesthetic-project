@@ -784,7 +784,7 @@ class _CameraScreenState extends State<CameraScreen>
 
   void _startAiCoachTimer() {
     _aiCoachTimer?.cancel();
-    _aiCoachTimer = Timer.periodic(const Duration(milliseconds: 4500), (timer) {
+    _aiCoachTimer = Timer.periodic(const Duration(milliseconds: 3500), (timer) {
       unawaited(_runAiCoachAnalysis());
     });
     // Trigger initial analysis cycle immediately
@@ -2099,7 +2099,7 @@ class _XiaomiCameraViewport extends StatelessWidget {
                               left: 16,
                               right: 16,
                               child: _buildAdviceCard(
-                                'Đang khởi tạo huấn luyện viên AI...',
+                                'Đang khởi tạo AI model...',
                                 isLoading: true,
                               ),
                             ),
