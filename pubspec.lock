@@ -262,7 +262,7 @@ packages:
       path: build_llama
       relative: true
     source: path
-    version: "0.2.2"
+    version: "0.2.0"
   logging:
     dependency: transitive
     description:

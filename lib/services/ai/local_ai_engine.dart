@@ -178,7 +178,6 @@ class LocalAiEngine implements AiEngine {
 
         final contextParams = ContextParams();
         contextParams.nCtx = 512;
-        contextParams.autoTrimContext = true;
         contextParams.nThreads = 4;
         contextParams.nThreadsBatch = 4;
 

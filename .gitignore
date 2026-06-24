@@ -1,2 +1,63 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+*.swo
+*~
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+/build/
+**/doc/api/
+**/ios/Flutter/.last_build_id
+**/ios/Flutter/ephemeral/
+**/ios/Pods/
+**/macos/Pods/
+app.*.symbols
+app.*.map.json
+
+# Android build outputs
+*.apk
+*.aab
+
+# iOS generated
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh
+**/ios/Runner/GeneratedPluginRegistrant.*
+
+# Large / local ML assets (not in repo)
 assets/models/*
+!assets/models/.gitkeep
 models/*
+!models/.gitkeep
+
+# Native libs copied to repo root during local dev
+libonnxruntime.so*
+
+# Local experiments, CMake builds, one-off probes
+scratch/
+
+# Local command logs (flutter analyze, test, run, ...)
+logs/
+
+# Cursor local state (rules/skills can be committed explicitly if needed)
+.cursor/
+
+# Secrets / signing
+**/*.keystore
+**/*.jks
+key.properties
+.env
+.env.*
